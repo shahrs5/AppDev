@@ -7,6 +7,7 @@ class ProductState {
   final List<Product> visibleProducts;
   final List<String> categories;
   final String? selectedCategory;
+  final String query;
   const ProductState({
     this.loading = false,
     this.error,
@@ -14,6 +15,7 @@ class ProductState {
     this.visibleProducts = const [],
     this.categories = const [],
     this.selectedCategory,
+    this.query = '',
   });
   ProductState copyWith({
     bool? loading,
@@ -23,6 +25,7 @@ class ProductState {
     List<String>? categories,
     String? selectedCategory,
     bool clearCategory = false,
+    String? query,
   }) {
     return ProductState(
       loading: loading ?? this.loading,
@@ -33,6 +36,7 @@ class ProductState {
       selectedCategory: clearCategory
           ? null
           : (selectedCategory ?? this.selectedCategory),
+      query: query ?? this.query,
     );
   }
 }
