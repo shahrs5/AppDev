@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /posts/{postId} {
+      allow read: if request.auth != null;
+
+      // You can only create a post as yourself, and it must start open.
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.claimedBy == null
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0;
+
+      allow update: if request.auth != null && (
+        // The owner may edit their own post, but not its owner or claim fields.
+        (resource.data.ownerId == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(['ownerId', 'status', 'claimedBy']))
+        ||
+        // Anyone else may claim an open post, changing only the claim fields.
+        (resource.data.ownerId != request.auth.uid
+          && resource.data.status == 'open'
+          && request.resource.data.status == 'claimed'
+          && request.resource.data.claimedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'claimedBy']))
+      );
+
+      // Only the owner may delete their post.
+      allow delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
