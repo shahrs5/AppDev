@@ -7,13 +7,49 @@ import 'product_bloc.dart';
 import 'product_detail_screen.dart';
 import 'product_event.dart';
 import 'product_state.dart';
+import 'settings_service.dart';
+import 'theme_cubit.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _settings = SettingsService();
+
+  @override
+  void initState() {
+    super.initState();
+    // Reopen on the category the user left it on (shared_preferences).
+    // Products are already loading from main.dart, so no LoadProducts here.
+    _settings.getLastCategory().then((cat) {
+      if (cat != null && mounted) {
+        context.read<ProductBloc>().add(FilterByCategory(cat));
+      }
+    });
+  }
+
+  void _selectCategory(String? category) {
+    context.read<ProductBloc>().add(FilterByCategory(category));
+    _settings.setLastCategory(category);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Product Explorer'), actions: [
+        BlocBuilder<ThemeCubit, ThemeMode>(
+          builder: (context, mode) => Row(children: [
+            const Icon(Icons.dark_mode_outlined, size: 20),
+            Switch(
+              value: mode == ThemeMode.dark,
+              onChanged: (value) =>
+                  context.read<ThemeCubit>().setDark(value),
+            ),
+          ]),
+        ),
         IconButton(
           icon: const Icon(Icons.favorite),
           onPressed: () => Navigator.push(context,
@@ -40,18 +76,14 @@ class HomeScreen extends StatelessWidget {
                   ChoiceChip(
                     label: const Text('All'),
                     selected: state.selectedCategory == null,
-                    onSelected: (_) => context
-                        .read<ProductBloc>()
-                        .add(FilterByCategory(null)),
+                    onSelected: (_) => _selectCategory(null),
                   ),
                   ...state.categories.map((c) => Padding(
                         padding: const EdgeInsets.only(left: 6),
                         child: ChoiceChip(
                           label: Text(c),
                           selected: state.selectedCategory == c,
-                          onSelected: (_) => context
-                              .read<ProductBloc>()
-                              .add(FilterByCategory(c)),
+                          onSelected: (_) => _selectCategory(c),
                         ),
                       )),
                 ]),
